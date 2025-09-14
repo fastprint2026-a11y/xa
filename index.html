@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZAIN.NET Crypto Futures – Full Final (900+ lines)</title>
+
+<!-- Lightweight Charts for chart preview -->
+<script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+
+<style>
+/* =========================
+   THEME & LAYOUT (KEEP)
+   ========================= */
+:root{
+  --bg:#071024; --card:#0f1724; --muted:#9fb0c8; --text:#e6f2ff;
+  --accent:#22c55e; --danger:#ff6b6b; --glass:#0b1424;
+}
+/* Light theme variables (will override when applied) */
+:root.light{
+  --bg:#f6f8fb; --card:#ffffff; --muted:#547489; --text:#07202b;
+  --accent:#0b6b4f; --danger:#b92b2b; --glass:#eef3f8;
+}
+:root.midnight{
+  --bg:#001528; --card:#021826; --muted:#7fb2d6; --text:#e6fbff;
+  --accent:#56d68d; --danger:#ff9a9a; --glass:#021429;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,system-ui; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1200px;margin:14px auto;padding:12px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:18px;margin:0}
+.controls{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;width:100%}
+.c{grid-column:auto/span 3}
+@media(max-width:900px){.c{grid-column:auto/span 6}}
+@media(max-width:600px){.c{grid-column:auto/span 12}}
+input,select,button,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #21324a;background:#071822;color:var(--text)}
+button{cursor:pointer}
+button.primary{background:linear-gradient(180deg,#0b6b4f,#0a5a42);border:none;color:#e9fff1}
+.grid{display:grid;grid-template-columns:1fr 420px;gap:12px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:12px;padding:12px;border:1px solid #122033}
+#chart{height:360px}
+.list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+@media(max-width:980px){.list{grid-template-columns:1fr}}
+.coin{padding:10px;border-radius:10px;border:1px solid #17283a;background:linear-gradient(180deg,#071422,#081826);display:flex;flex-direction:column;gap:8px}
+.coin:hover{outline:1px solid #1f324a;cursor:pointer}
+.pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px}
+.pill.long{background:#063;color:#bfffe0}
+.pill.short{background:#600;color:#ffdede}
+.pill.neutral{background:#30343a;color:#cbd5e1}
+.pill.queue{background:#263142;color:#b8d0ff;border:1px dashed #3b4f75}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px;color:#9fb0c8}
+.kpi{display:flex;gap:8px;flex-wrap:wrap}
+.kpi .box{background:#071826;padding:8px;border-radius:8px;border:1px solid #123045}
+.history{max-height:240px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+button.small{padding:6px 8px;font-size:13px}
+.warn{color:#ffcf66}
+.signal-desc{font-size:12px;color:#a0c0ff;margin-top:2px}
+.link{font-size:12px;text-decoration:underline;color:#a7c3ff;cursor:pointer;align-self:flex-start}
+.link:hover{opacity:.85}
+.toggle-box{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.toggle-box label{display:flex;align-items:center;gap:4px}
+.badge{display:inline-block;padding:2px 6px;border-radius:6px;background:#0a1a2e;border:1px solid #123045;font-size:11px;color:#9fb0c8}
+.analysis{margin-top:8px;padding:8px;border:1px solid #123045;border-radius:8px;background:#0b1424}
+.keterangan-inline{margin-top:8px;padding:10px;border-radius:8px;background:#071826;border:1px solid #123045}
+.keterangan-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.keterangan-pre{white-space:pre-wrap;font-size:13px;color:#dff3ff}
+.copy-btn{margin-left:8px;padding:6px 8px;border-radius:8px;background:#0b6b4f;border:none;color:#e9fff1;cursor:pointer}
+.hr{height:1px;background:#0d1c32;margin:8px 0}
+.exchange-badge{font-size:11px;padding:3px 6px;border-radius:6px;background:#0b2a3f;color:#9fd1ff;margin-left:6px}
+.mm-table{width:100%;border-collapse:collapse;margin-top:8px}
+.mm-table th,.mm-table td{border:1px solid #16304a;padding:6px;font-size:12px;text-align:center}
+.mm-table th{background:#0b1b30}
+
+/* hidden history container (history stored but hidden in UI) */
+#historyContainer { display:none; }
+
+/* scrib area is hidden but used to store pattern notes */
+#scrib { display:none; white-space:pre-wrap; width:100%; height:150px; padding:8px; background:#071826; color:var(--text); border-radius:8px; border:1px solid #123045; }
+
+/* small hidden trigger (not visible) to show history when needed */
+#historyTrigger { position:fixed; right:8px; top:6px; width:28px; height:28px; opacity:0; z-index:9999; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ZAIN.NET Crypto Futures – Full Final</h1>
+  <div class="small muted">ATR-based SL/TP • MTF scoring • MM per TF • TP1/TP2/TP3 • Hidden history • Multi-exchange failover</div>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <label class="small muted">Tema:</label>
+    <select id="themeSelect" style="width:180px; padding:8px; border-radius:8px; border:1px solid #21324a; background:#071822; color:var(--text)">
+      <option value="dark">Dark</option>
+      <option value="light">Light</option>
+      <option value="midnight">Midnight</option>
+    </select>
+  </div>
+</header>
+
+<section class="card controls" style="margin-bottom:12px">
+  <!-- Inputs: keep IDs stable so we don't break external usage -->
+  <div class="c"><label>Timeframes (pilih manual)
+    <select id="tf" multiple>
+      <option value="1m">1m</option>
+      <option value="5m">5m</option>
+      <option value="15m">15m</option>
+      <option value="30m">30m</option>
+      <option value="1h" selected>1h</option>
+      <option value="4h" selected>4h</option>
+      <option value="1d" selected>1d</option>
+    </select></label></div>
+
+  <div class="c"><label>Jumlah candle
+    <input id="limit" type="number" min="50" max="1000" value="300"></label></div>
+
+  <div class="c"><label>Top N USDT
+    <input id="topN" type="number" min="5" max="200" value="20"></label></div>
+
+  <div class="c"><label>Modal (IDR)
+    <input id="capital" type="number" placeholder="Masukkan modal (Rp)" value="1000000"></label></div>
+
+  <div class="c"><label>IDR per USDT (estimasi)
+    <input id="idrPerUSDT" type="number" placeholder="Rp per USDT" value="15000"></label></div>
+
+  <div class="c"><label>Filter
+    <select id="filter">
+      <option value="all">Semua</option>
+      <option value="long">LONG</option>
+      <option value="short">SHORT</option>
+      <option value="queue">ANTRIAN</option>
+    </select></label></div>
+
+  <div class="c"><label>Sort
+    <select id="sort">
+      <option value="score">Score</option>
+      <option value="volume">Volume</option>
+      <option value="change">%Change</option>
+      <option value="symbol">Symbol</option>
+    </select></label></div>
+
+  <div class="c"><label>Search
+    <input id="search" placeholder="BTC, ETH..." /></label></div>
+
+  <div class="c" style="grid-column:span 12">
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="primary" id="startBtn">Start Scan (Full)</button>
+      <button id="stopBtn">Stop</button>
+      <button id="clearHistBtn" style="background:#2b2b2b;color:#fff">Clear History</button>
+      <button id="exportBtn" style="background:#0a2b3f;color:#fff">Export History</button>
+      <div class="small muted" style="margin-left:8px">Status: <span id="status">Idle</span></div>
+    </div>
+
+    <div style="margin-top:10px;" class="toggle-box">
+      <span class="badge">Tampilkan di Chart:</span>
+      <label><input type="checkbox" id="useEMA" checked>EMA</label>
+      <label><input type="checkbox" id="useRSI" checked>RSI</label>
+      <label><input type="checkbox" id="useMACD" checked>MACD</label>
+      <label><input type="checkbox" id="useBB" checked>BB</label>
+      <label><input type="checkbox" id="useSR" checked>S/R</label>
+      <label><input type="checkbox" id="usePattern" checked>Pattern</label>
+    </div>
+  </div>
+</section>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="kpi" id="kpis"></div>
+        <div class="small muted">Log: <span id="scanLog">—</span></div>
+      </div>
+      <div id="list" class="list" style="margin-top:12px"></div>
+    </div>
+
+    <!-- hidden history container: stored but not shown in menu -->
+    <div id="historyContainer" class="card" style="margin-top:12px;display:none">
+      <h3>History (Hidden)</h3>
+      <div id="historyContent" class="history muted"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Chart</h3>
+      <div id="chart"></div>
+      <div id="chartInfo" class="small muted" style="margin-top:8px"></div>
+      <div id="analysis" class="analysis small"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Logs</h3>
+      <div id="log" class="small muted" style="max-height:240px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- hidden small trigger to reveal history if needed (3x click) -->
+<button id="historyTrigger" aria-hidden="true"></button>
+<!-- scrib (notes) area hidden per request -->
+<textarea id="scrib"></textarea>
+
+<div class="footer">DYOR. Full final versi — backtest & uji dulu sebelum modal real.</div>
+</div>
+
+<script>
+/* ======================
+   FULL FINAL SCRIPT
+   ======================
+   - Jangan ubah struktur HTML (ID input, #list, #chart, #historyContainer).
+   - Perubahan boleh dilakukan di bagian mapping MM, TF weights, atau exchange list.
+   - Fungsi displayTF() disediakan untuk kompatibilitas dan menghindari error.
+*/
+
+/* ---------------------
+   THEME MANAGEMENT
+   --------------------- */
+const THEMES = {
+  dark: {
+    '--bg':'#071024','--card':'#0f1724','--muted':'#9fb0c8','--text':'#e6f2ff',
+    '--accent':'#22c55e','--danger':'#ff6b6b','--glass':'#0b1424'
+  },
+  light: {
+    '--bg':'#f6f8fb','--card':'#ffffff','--muted':'#547489','--text':'#07202b',
+    '--accent':'#0b6b4f','--danger':'#b92b2b','--glass':'#eef3f8'
+  },
+  midnight: {
+    '--bg':'#001528','--card':'#021826','--muted':'#7fb2d6','--text':'#e6fbff',
+    '--accent':'#56d68d','--danger':'#ff9a9a','--glass':'#021429'
+  }
+};
+function applyTheme(name){
+  const t = THEMES[name] || THEMES.dark;
+  Object.keys(t).forEach(k=> document.documentElement.style.setProperty(k, t[k]));
+  try{ localStorage.setItem('zain_theme', name); }catch(e){}
+  // update select UI background for light theme
+  if(name === 'light') {
+    document.getElementById('themeSelect').style.background = '#fff';
+    document.getElementById('themeSelect').style.color = '#07202b';
+  } else {
+    document.getElementById('themeSelect').style.background = '#071822';
+    document.getElementById('themeSelect').style.color = 'var(--text)';
+  }
+}
+document.getElementById('themeSelect').addEventListener('change', (e)=> applyTheme(e.target.value));
+// init theme from localStorage
+try{
+  const t = localStorage.getItem('zain_theme') || 'dark';
+  document.getElementById('themeSelect').value = t;
+  applyTheme(t);
+}catch(e){ applyTheme('dark'); }
+
+/* ---------------------
+   HELPERS & UI
+   --------------------- */
+const DOM = s => document.querySelector(s);
+const fmt = (n,d=2)=> Number(n).toLocaleString('id-ID',{maximumFractionDigits:d});
+function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+function logLine(msg){ const l = DOM('#log'); l.innerText += new Date().toLocaleTimeString() + ' • ' + msg + '\\n'; l.scrollTop = l.scrollHeight; DOM('#scanLog').innerText = msg; console.log(msg); }
+
+/* displayTF helper to avoid 'not defined' errors in templates calling it */
+function displayTF(tf){ return tf; } // trivial mapping, keep for compatibility
+
+/* ---------------------
+   FETCH / CORS helper
+   --------------------- */
+async function fetchWithProxyFallback(url){
+  try{
+    const r = await fetch(url, {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const ct = r.headers.get('content-type')||'';
+    if(ct.includes('application/json')) return await r.json();
+    const txt = await r.text();
+    try{ return JSON.parse(txt); }catch(e){ return txt; }
+  }catch(err){
+    logLine('Direct fetch failed: ' + err.message);
+    try{
+      const proxy = 'https://api.allorigins.win/raw?url=';
+      const r2 = await fetch(proxy + encodeURIComponent(url), {cache:'no-store'});
+      if(!r2.ok) throw new Error('Proxy HTTP '+r2.status);
+      const ct2 = r2.headers.get('content-type')||'';
+      if(ct2.includes('application/json')) return await r2.json();
+      const txt = await r2.text();
+      try{ return JSON.parse(txt); }catch(e){ return txt; }
+    }catch(err2){
+      logLine('Proxy fetch failed: ' + err2.message);
+      throw new Error('Fetch failed both direct & proxy: ' + err2.message);
+    }
+  }
+}
+
+/* ---------------------
+   INDICATORS
+   --------------------- */
+function SMA(data,p){ let out=[],s=0; for(let i=0;i<data.length;i++){ s+=data[i]; if(i>=p) s-=data[i-p]; out.push(i>=p-1? s/p : null); } return out; }
+function EMA(data,p){ let out=[],k=2/(p+1),prev=null; for(let i=0;i<data.length;i++){ prev = prev===null ? data[i] : (data[i]-prev)*k + prev; out.push(prev); } return out; }
+function RSI(closes,p=14){ let out=Array(closes.length).fill(null), g=0,l=0; for(let i=1;i<closes.length;i++){ let d=closes[i]-closes[i-1], gg=Math.max(d,0), ll=Math.max(-d,0); if(i<=p){ g+=gg; l+=ll; if(i===p){ let rs=g/Math.max(l,1e-9); out[i]=100-100/(1+rs); } } else { g=(g*(p-1)+gg)/p; l=(l*(p-1)+ll)/p; let rs=g/Math.max(l,1e-9); out[i]=100-100/(1+rs); } } return out; }
+function MACD(closes,f=12,s=26,sig=9){ let emaF=EMA(closes,f), emaS=EMA(closes,s); let macd = emaF.map((v,i)=>v-emaS[i]); let sigL = EMA(macd,sig); return { macd, sig: sigL, hist: macd.map((v,i)=>v - sigL[i]) }; }
+function BB(closes,p=20,mul=2){ let sma=SMA(closes,p); return closes.map((c,i)=>{ if(i<p-1) return null; let sd=Math.sqrt(closes.slice(i-p+1,i+1).reduce((a,b)=>a+(b-sma[i])**2,0)/p); return { upper: sma[i]+mul*sd, lower: sma[i]-mul*sd }; }); }
+function ATR(highs,lows,closes,p=14){ let out=[]; for(let i=0;i<closes.length;i++){ if(i===0){ out.push(highs[i]-lows[i]); continue;} let tr=Math.max(highs[i]-lows[i], Math.abs(highs[i]-closes[i-1]), Math.abs(lows[i]-closes[i-1])); out.push(tr); } return SMA(out,p); }
+
+/* ---------------------
+   S/R pivot & clustering
+   --------------------- */
+function findPivots(highs,lows,lookback=2){
+  const pivHigh=[], pivLow=[];
+  for(let i=lookback;i<highs.length-lookback;i++){
+    let isHigh=true, isLow=true;
+    for(let k=1;k<=lookback;k++){
+      if(!(highs[i]>highs[i-k] && highs[i]>highs[i+k])) isHigh=false;
+      if(!(lows[i]<lows[i-k] && lows[i]<lows[i+k])) isLow=false;
+    }
+    if(isHigh) pivHigh.push({i,price:highs[i]});
+    if(isLow) pivLow.push({i,price:lows[i]});
+  }
+  return {pivHigh,pivLow};
+}
+function clusterLevels(levels, eps = 0.002){
+  if(!levels || levels.length===0) return [];
+  const sorted = [...levels].sort((a,b)=>a-b);
+  const clusters = [];
+  let cluster = [sorted[0]];
+  for(let i=1;i<sorted.length;i++){
+    const prev = sorted[i-1], cur = sorted[i];
+    if(Math.abs(cur - prev)/Math.max(1e-9, prev) <= eps) cluster.push(cur);
+    else { clusters.push(cluster.reduce((a,b)=>a+b,0)/cluster.length); cluster=[cur]; }
+  }
+  clusters.push(cluster.reduce((a,b)=>a+b,0)/cluster.length);
+  return clusters;
+}
+function nearestSR(levels,price,takeAbove=3,takeBelow=3){
+  const above=levels.filter(x=>x>price).sort((a,b)=>a-b).slice(0,takeAbove);
+  const below=levels.filter(x=>x<price).sort((a,b)=>b-a).slice(0,takeBelow);
+  return {above,below};
+}
+
+/* ---------------------
+   MM per TF mapping & TF weights
+   --------------------- */
+function getMMbyTF(tf){
+  switch((tf||'').toLowerCase()){
+    case '1m': return { sl:0.6, tp1:0.9, tp2:1.2, tp3:1.8, label:'1m' };
+    case '5m': return { sl:1, tp1:1.5, tp2:2.5, tp3:3.5, label:'5m' };
+    case '15m':return { sl:1.5, tp1:2, tp2:3, tp3:4, label:'15m' };
+    case '30m':return { sl:2, tp1:2.5, tp2:3.5, tp3:5, label:'30m' };
+    case '1h': return { sl:2.5, tp1:3, tp2:4.5, tp3:6, label:'1h' };
+    case '4h': return { sl:3, tp1:5, tp2:7.5, tp3:10, label:'4h' };
+    case '1d': return { sl:4, tp1:6, tp2:9, tp3:12, label:'1d' };
+    default:   return { sl:1, tp1:1.5, tp2:2.5, tp3:3.5, label:'5m' };
+  }
+}
+const TF_WEIGHTS = {'1m':0.4,'5m':0.8,'15m':1.2,'30m':1.5,'1h':2,'4h':2.6,'1d':3};
+
+/* ---------------------
+   Exchanges (failover)
+   - You can add/remove exchanges here (only logic)
+   --------------------- */
+const EXCHANGES = [
+  {
+    name: 'Binance',
+    sourceTag: 'BIN',
+    mapSymbolForKline(sym){ return sym; },
+    async fetchTickers(){ const url='https://fapi.binance.com/fapi/v1/ticker/24hr'; return await fetchWithProxyFallback(url); },
+    async fetchKlines(symbol, interval, limit){ const url = `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`; return await fetchWithProxyFallback(url); }
+  },
+  {
+    name: 'Bybit',
+    sourceTag: 'BYB',
+    mapSymbolForKline(sym){ return sym; },
+    async fetchTickers(){ const url='https://api.bybit.com/v2/public/tickers'; return await fetchWithProxyFallback(url); },
+    async fetchKlines(symbol, interval, limit){ const map={'1m':'1','5m':'5','15m':'15','30m':'30','1h':'60','4h':'240','1d':'D'}; const iv=map[interval]||interval; const url=`https://api.bybit.com/public/linear/kline?symbol=${symbol}&interval=${iv}&limit=${limit}`; return await fetchWithProxyFallback(url); }
+  },
+  {
+    name: 'KuCoin',
+    sourceTag: 'KUC',
+    mapSymbolForKline(sym){ return sym.replace('USDT','-USDT'); },
+    async fetchTickers(){ const url='https://api.kucoin.com/api/v1/market/allTickers'; return await fetchWithProxyFallback(url); },
+    async fetchKlines(symbol, interval, limit){ const map={'1m':'1min','5m':'5min','15m':'15min','30m':'30min','1h':'1hour','4h':'4hour','1d':'1day'}; const type = map[interval]||interval; const symKu = symbol.replace('USDT','-USDT'); const url = `https://api.kucoin.com/api/v1/market/candles?type=${type}&symbol=${symKu}&limit=${limit}`; return await fetchWithProxyFallback(url); }
+  }
+];
+
+/* ---------------------
+   Utility mappings
+   --------------------- */
+function mapTfToBinance(tf){
+  const m = {'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'1h','4h':'4h','1d':'1d'};
+  return m[tf] || '1h';
+}
+
+/* ---------------------
+   Pattern detection (simple)
+   --------------------- */
+function detectPatterns(normalized){
+  const len = normalized.length;
+  if(len < 20) return null;
+  const highs = normalized.map(k=>Number(k[2]));
+  const lows = normalized.map(k=>Number(k[3]));
+  const closes = normalized.map(k=>Number(k[4]));
+  const look = Math.min(12, len-1);
+  let lowerHighs = true, higherLows = true;
+  for(let i=1;i<look;i++){
+    if(highs[len-i] > highs[len-i-1]) lowerHighs = false;
+    if(lows[len-i] < lows[len-i-1]) higherLows = false;
+  }
+  if(lowerHighs && higherLows) return 'Symmetrical Triangle';
+  const recent = normalized.slice(-look);
+  const highRecent = Math.max(...recent.map(r=>Number(r[2]))), lowRecent = Math.min(...recent.map(r=>Number(r[3])));
+  const rangeRecent = (highRecent - lowRecent)/Math.max(1, lowRecent);
+  const prevSlice = normalized.slice(-look-look, -look);
+  if(prevSlice.length >= look){
+    const prevHigh = Math.max(...prevSlice.map(r=>Number(r[2]))), prevLow = Math.min(...prevSlice.map(r=>Number(r[3])));
+    const prevMove = Math.abs(prevHigh - prevLow)/Math.max(1, prevLow);
+    if(prevMove > 0.06 && rangeRecent < 0.01) return 'Flag/Pennant';
+  }
+  // simple H&S / double top detect (look for local peaks)
+  let peaks=0, troughs=0;
+  for(let i=2;i<len-2;i++){
+    if(highs[i] > highs[i-1] && highs[i] > highs[i+1]) peaks++;
+    if(lows[i] < lows[i-1] && lows[i] < lows[i+1]) troughs++;
+  }
+  if(peaks>=2 && troughs>=1) return 'Double Top/Bottom or H&S like';
+  return null;
+}
+
+/* ---------------------
+   Scoring helpers
+   --------------------- */
+function analyzeIndicatorsFromCandles(normalized){
+  const highs = normalized.map(k=>Number(k[2]));
+  const lows  = normalized.map(k=>Number(k[3]));
+  const closes= normalized.map(k=>Number(k[4]));
+  const vols  = normalized.map(k=>Number(k[5]||0));
+  const last = closes.at(-1) || 0;
+  const ema50 = EMA(closes,50), ema200 = EMA(closes,200);
+  const ma20 = SMA(closes,20), ma50 = SMA(closes,50);
+  const rsi = RSI(closes,14);
+  const macd = MACD(closes,12,26,9);
+  const atr = ATR(highs,lows,closes,14);
+  const avgVol = SMA(vols,20).at(-1) || (vols.reduce((a,b)=>a+b,0)/Math.max(1,vols.length));
+  const bb = BB(closes,20,2);
+  const trend = ( (ma20.at(-1)||0) > (ma50.at(-1)||0) ) ? 'up' : ( (ma20.at(-1)||0) < (ma50.at(-1)||0)? 'down' : 'flat' );
+  const emaTrend = ( (ema50.at(-1)||0) > (ema200.at(-1)||0) ) ? 'up' : ( (ema50.at(-1)||0) < (ema200.at(-1)||0) ? 'down' : 'flat' );
+  const macdHist = macd.hist.at(-1) || 0;
+  const rsiVal = rsi.at(-1) || 50;
+  const volNow = vols.at(-1) || 0;
+  return { highs,lows,closes,vols,last,ema50,ema200,ma20,ma50,rsi,macd,atr,avgVol,bb,trend,emaTrend,macdHist,rsiVal,volNow };
+}
+function scoreFromIndicators(ind){
+  const w = { trendEMA:2, trendMA:1.2, rsi:1, macd:1, volume:1, breakout:1.5 };
+  let score = 0;
+  const reasons = [];
+  if(ind.emaTrend === 'up'){ score += w.trendEMA; reasons.push('EMA50>EMA200'); } else if(ind.emaTrend==='down'){ score -= w.trendEMA; reasons.push('EMA50<EMA200'); }
+  if(ind.trend==='up'){ score += w.trendMA; } else if(ind.trend==='down'){ score -= w.trendMA; }
+  if(ind.rsiVal > 60){ score += w.rsi; reasons.push('RSI>60'); } else if(ind.rsiVal < 40){ score -= w.rsi; reasons.push('RSI<40'); }
+  if(ind.macdHist > 0){ score += w.macd; reasons.push('MACD hist +'); } else if(ind.macdHist < 0){ score -= w.macd; reasons.push('MACD hist -'); }
+  if(ind.volNow > (ind.avgVol * 1.1)){ score += w.volume; reasons.push('Vol spike'); } else if(ind.volNow < (ind.avgVol * 0.6)){ score -= 0.5; reasons.push('Vol rendah'); }
+  return { score, reasons };
+}
+function signalFromScore(scoreObj, threshold=2.5){
+  if(scoreObj.score >= threshold) return 'long';
+  if(scoreObj.score <= -threshold) return 'short';
+  return 'queue';
+}
+function majorityDirection(signalsWithWeights){
+  let total = 0;
+  for(const s of signalsWithWeights){
+    if(s.sig==='long') total += s.weight;
+    else if(s.sig==='short') total -= s.weight;
+  }
+  if(total > 0.5) return 'long';
+  if(total < -0.5) return 'short';
+  return 'queue';
+}
+function dynamicThreshold(perTFanalysis){
+  let atrRatios = [];
+  for(const tf in perTFanalysis){
+    const p = perTFanalysis[tf];
+    if(!p || !p.ind) continue;
+    const ind = p.ind;
+    const atr = (ind.atr && ind.atr.at(-1)) || 0;
+    const price = ind.last || 1;
+    if(atr>0 && price>0) atrRatios.push(atr/price);
+  }
+  if(atrRatios.length===0) return 2.5;
+  const avg = atrRatios.reduce((a,b)=>a+b,0)/atrRatios.length;
+  if(avg > 0.02) return 3.2;
+  if(avg > 0.01) return 2.8;
+  if(avg < 0.003) return 2.0;
+  return 2.5;
+}
+function calcRRR(entry, stop, tp){ const risk = Math.abs(entry - stop); const reward = Math.abs(tp - entry); if(risk <= 0) return null; return reward / risk; }
+
+/* ---------------------
+   STORAGE & History (hidden)
+   --------------------- */
+HIST_KEY = 'zain_full_hist_v2';
+SCRIB_KEY = 'zain_full_scrib_v2';
+function getHistory(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); }catch(e){ return []; } }
+function setHistory(h){ localStorage.setItem(HIST_KEY, JSON.stringify(h)); updateHiddenHistory(); }
+function appendHistory(entry){ const h = getHistory(); h.push(entry); setHistory(h); }
+function clearHistory(){ localStorage.removeItem(HIST_KEY); updateHiddenHistory(); logLine('History cleared'); }
+function exportHistory(){ const h = getHistory(); const blob = new Blob([JSON.stringify(h,null,2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='zain_history.json'; a.click(); URL.revokeObjectURL(url); }
+function updateHiddenHistory(){ const h = getHistory(); const el = DOM('#historyContent'); if(!el) return; if(!h || h.length===0) el.innerText = '(history kosong)'; else el.innerText = h.map(it=>`${it.time} • ${it.symbol} • TF ${it.tf} • SL Rp ${fmt(it.slRp,0)} • TP1 Rp ${fmt(it.tp1Rp,0)} • TP2 Rp ${fmt(it.tp2Rp,0)} • TP3 Rp ${fmt(it.tp3Rp,0)}`).join('\\n'); }
+updateHiddenHistory(); // init
+function saveScrib(txt){ localStorage.setItem(SCRIB_KEY, txt); DOM('#scrib').value = txt || ''; }
+function loadScrib(){ DOM('#scrib').value = localStorage.getItem(SCRIB_KEY) || ''; }
+loadScrib();
+
+/* ---------------------
+   CHART (lightweight-charts)
+   --------------------- */
+let chart, series, ema50Series, ema200Series, bbUpper, bbLower, priceLines=[];
+function initChart(){ if(chart) return; chart = LightweightCharts.createChart(DOM('#chart'), { width:DOM('#chart').clientWidth, height:360, rightPriceScale:{borderVisible:false}, timeScale:{borderVisible:false} }); series = chart.addCandlestickSeries(); }
+function clearPriceLines(){ for(const p of priceLines){ try{ series.removePriceLine(p); }catch{} } priceLines = []; }
+function addSRPriceLines(supports,resistances){ clearPriceLines(); supports.forEach(p=> priceLines.push(series.createPriceLine({price:p,color:'#6ee7b7',lineWidth:1,title:'S'}))); resistances.forEach(p=> priceLines.push(series.createPriceLine({price:p,color:'#fda4af',lineWidth:1,title:'R'}))); }
+
+/* ---------------------
+   MAIN SCAN (enhanced)
+   --------------------- */
+let abort = false;
+DOM('#startBtn').addEventListener('click', ()=>{ abort=false; startScan(); });
+DOM('#stopBtn').addEventListener('click', ()=>{ abort=true; DOM('#status').innerText='Stopped'; logLine('Scan stopped by user'); });
+DOM('#clearHistBtn').addEventListener('click', ()=>{ if(confirm('Kosongkan history?')) clearHistory(); });
+DOM('#exportBtn').addEventListener('click', ()=>{ exportHistory(); });
+
+const storeBySymbol = new Map();
+
+async function startScan(){
+  DOM('#status').innerText = 'Scanning...'; logLine('Enhanced scan start');
+
+  try{
+    const tfSel = [...DOM('#tf').selectedOptions].map(o=>o.value);
+    const timeframes = tfSel.length ? tfSel : ['1h'];
+    const displayTf = timeframes[0];
+    const limit = Math.max(50, Math.min(1000, +DOM('#limit').value || 300));
+    const topN = Math.max(5, Math.min(200, +DOM('#topN').value || 20));
+    const capital = +DOM('#capital').value || 1000000;
+    const idrPerUSDT = +DOM('#idrPerUSDT').value || 15000;
+    const flags = {useEMA:DOM('#useEMA').checked,useRSI:DOM('#useRSI').checked,useMACD:DOM('#useMACD').checked,useBB:DOM('#useBB').checked,useSR:DOM('#useSR').checked,usePattern:DOM('#usePattern').checked };
+
+    // 1) Fetch tickers (prefer Binance then fallback and aggregate)
+    let mergedTickers = [];
+    try{
+      const bin = await fetchWithProxyFallback('https://fapi.binance.com/fapi/v1/ticker/24hr');
+      if(Array.isArray(bin)){
+        mergedTickers = bin.filter(t=>t.symbol && t.symbol.endsWith('USDT')).map(t=>({symbol:t.symbol,lastPrice:+t.lastPrice,quoteVolume:+t.quoteVolume,priceChangePercent:+t.priceChangePercent,source:'Binance'}));
+      }
+    }catch(e){ logLine('Primary ticker fetch failed: ' + e.message); }
+
+    if(!mergedTickers || mergedTickers.length===0){
+      // slower merged approach
+      const all = [];
+      for(const ex of EXCHANGES){
+        try{
+          const res = await ex.fetchTickers();
+          if(Array.isArray(res)){
+            for(const t of res){
+              // attempt normalize known fields
+              const sym = (t.symbol || t.symbolName || t.coin || '').toString();
+              if(!sym || !sym.endsWith('USDT')) continue;
+              const last = +(t.lastPrice || t.last || t.last_price || t.close || t.lastPrice || 0);
+              const vol = +(t.quoteVolume || t.quote_volume || t.volume || t.vol || 0);
+              all.push({symbol:sym,lastPrice:last,quoteVolume:vol,source:ex.name});
+            }
+          }
+        }catch(err){ logLine(`Ticker fetch ${ex.name} failed: ${err.message}`); }
+      }
+      // aggregate
+      const map = new Map();
+      for(const it of all){
+        if(!map.has(it.symbol)) map.set(it.symbol, {symbol:it.symbol,priceSum:it.lastPrice||0,volSum:it.quoteVolume||0,count:1});
+        else { const cur = map.get(it.symbol); cur.priceSum += (it.lastPrice||0); cur.volSum += (it.quoteVolume||0); cur.count++; map.set(it.symbol,cur); }
+      }
+      mergedTickers = Array.from(map.values()).map(x=>({symbol:x.symbol,lastPrice:x.count?x.priceSum/x.count:x.priceSum,quoteVolume:x.volSum}));
+    }
+
+    if(!mergedTickers || mergedTickers.length===0){
+      DOM('#list').innerHTML = `<div class="card small muted">Gagal ambil daftar tickers. Cek koneksi atau coba lagi.</div>`;
+      DOM('#status').innerText = 'Fetch tickers failed';
+      return;
+    }
+
+    // top-n filtering
+    mergedTickers.sort((a,b)=> (b.quoteVolume||0)-(a.quoteVolume||0));
+    const coins = mergedTickers.slice(0, topN);
+
+    // UI prepare
+    DOM('#list').innerHTML = '';
+    initChart();
+
+    // iterate coins
+    for(const c of coins){
+      if(abort) break;
+      const symbol = c.symbol;
+      const perTFanalysis = {};
+
+      // fetch klines for each TF
+      for(const tf of timeframes){
+        let raw = null, src = null;
+        // try binance first
+        try{
+          const interval = mapTfToBinance(tf);
+          const url = `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+          const data = await fetchWithProxyFallback(url);
+          if(Array.isArray(data) && data.length>0){ raw = data; src='Binance'; }
+        }catch(err){ logLine(`Binance klines failed ${symbol}@${tf}: ${err.message}`); }
+        // fallback across exchanges
+        if(!raw){
+          for(const ex of EXCHANGES){
+            try{
+              const symForK = ex.mapSymbolForKline(symbol);
+              const data = await ex.fetchKlines(symForK, mapTfToBinance(tf), limit);
+              if(Array.isArray(data) && data.length>0){ raw = data; src = ex.name; break; }
+            }catch(e){ /* ignore */ }
+          }
+        }
+        if(!raw){ perTFanalysis[tf] = null; continue; }
+        // normalize
+        const normalized = raw.map(k=>{
+          if(Array.isArray(k)) return k;
+          const t = k.open_time || k.t || k[0] || Date.now();
+          const open = k.open || k[1] || 0, high=k.high||k[2]||0, low=k.low||k[3]||0, close=k.close||k[4]||0, vol=k.volume||k[5]||0;
+          return [Number(t), String(open), String(high), String(low), String(close), String(vol), null, null, null, null];
+        });
+        const ind = analyzeIndicatorsFromCandles(normalized);
+        perTFanalysis[tf] = { normalized, ind, klineSource: src };
+        await sleep(20);
+      } // end perTF fetch
+
+      if(!perTFanalysis[displayTf]) continue; // skip if main TF not available
+
+      // scoring per TF
+      const scores = [];
+      for(const tf of timeframes){
+        const p = perTFanalysis[tf];
+        if(!p){ scores.push({tf, sig:'queue', score:0, reasons:[], weight: TF_WEIGHTS[tf]||1}); continue; }
+        const sc = scoreFromIndicators(p.ind);
+        const sig = signalFromScore(sc, 2.5);
+        const weight = TF_WEIGHTS[tf] || 1;
+        scores.push({tf, sig, score:sc.score, reasons:sc.reasons, weight});
+      }
+
+      // aggregate and dynamic threshold
+      const dynThresh = dynamicThreshold(perTFanalysis);
+      const maj = majorityDirection(scores.map(s=>({sig:s.sig, weight:s.weight})));
+      let aggScore = scores.reduce((a,b)=>a + (b.score * b.weight),0) / Math.max(1, scores.reduce((a,b)=>a+b.weight,0));
+      const main = perTFanalysis[displayTf];
+      const d = main.ind;
+      const lastPrice = d.last;
+
+      // S/R via pivot -> cluster
+      const piv = findPivots(main.normalized.map(k=>Number(k[2])), main.normalized.map(k=>Number(k[3])), 2);
+      const rawLevels = [...piv.pivHigh.map(p=>p.price), ...piv.pivLow.map(p=>p.price)];
+      const srUnique = clusterLevels(rawLevels, 0.003);
+      const srNearest = nearestSR(srUnique, lastPrice);
+
+      // SL dist: ATR-based with min percent
+      const atrLast = (d.atr.at(-1) || 0);
+      const isLarge = (symbol==='BTCUSDT' || symbol==='ETHUSDT');
+      const pctLargeMin = 0.01;
+      const pctAltMin = 0.02;
+      const pctMin = isLarge ? pctLargeMin : pctAltMin;
+      const slDistance = Math.max(atrLast * 1.0, lastPrice * pctMin);
+
+      // MM mapping (use display TF)
+      const mm = getMMbyTF(displayTf);
+      const cap = capital;
+      const slAmountIDR = cap * (mm.sl/100);
+      const tp1AmountIDR = cap * (mm.tp1/100);
+      const tp2AmountIDR = cap * (mm.tp2/100);
+      const tp3AmountIDR = cap * (mm.tp3/100);
+      const riskUSDT = slAmountIDR / idrPerUSDT;
+      const slAbs = Math.max(1e-9, slDistance);
+      const posSize = Math.max(0, riskUSDT / slAbs);
+
+      // price levels (long/short symmetry)
+      const slPxLong = lastPrice - slDistance;
+      const tp1PxLong = lastPrice + slDistance * (mm.tp1 / mm.sl);
+      const tp2PxLong = lastPrice + slDistance * (mm.tp2 / mm.sl);
+      const tp3PxLong = lastPrice + slDistance * (mm.tp3 / mm.sl);
+      const slPxShort = lastPrice + slDistance;
+      const tp1PxShort = lastPrice - slDistance * (mm.tp1 / mm.sl);
+      const tp2PxShort = lastPrice - slDistance * (mm.tp2 / mm.sl);
+      const tp3PxShort = lastPrice - slDistance * (mm.tp3 / mm.sl);
+
+      const side = maj;
+      const slPx = side === 'long' ? slPxLong : side === 'short' ? slPxShort : slPxLong;
+      const tp1Px = side === 'long' ? tp1PxLong : side === 'short' ? tp1PxShort : tp1PxLong;
+      const tp2Px = side === 'long' ? tp2PxLong : side === 'short' ? tp2PxShort : tp2PxLong;
+      const tp3Px = side === 'long' ? tp3PxLong : side === 'short' ? tp3PxShort : tp3PxLong;
+
+      const pattern = flags.usePattern ? detectPatterns(main.normalized) : null;
+      const rrr1 = calcRRR(lastPrice, slPx, tp1Px);
+      const rrr2 = calcRRR(lastPrice, slPx, tp2Px);
+      const rrr3 = calcRRR(lastPrice, slPx, tp3Px);
+
+      const reasonsCombined = scores.flatMap(s=>s.reasons).filter(Boolean);
+      if(pattern) reasonsCombined.unshift(`Pattern: ${pattern}`);
+      if(d.rsiVal !== undefined) reasonsCombined.push(`RSI:${Math.round(d.rsiVal)}`);
+
+      const item = {
+        symbol,
+        last: lastPrice,
+        displayTF,
+        aggScore,
+        reasons: reasonsCombined,
+        status: side,
+        side,
+        sl: slPx,
+        tp1: tp1Px,
+        tp2: tp2Px,
+        tp3: tp3Px,
+        posSize,
+        rrr: { rrr1, rrr2, rrr3 },
+        srNearest,
+        meta: {
+          capitalIDR: cap,
+          idrPerUSDT,
+          mmPerc: mm,
+          amountsIDR: { slAmountIDR, tp1AmountIDR, tp2AmountIDR, tp3AmountIDR },
+          perTF: perTFanalysis,
+          scores,
+          dynamicThreshold: dynThresh,
+          pattern
+        },
+        klines: main.normalized
+      };
+
+      // push and render card
+      storeBySymbol.set(item.symbol, item);
+      renderResultsAddCard(item);
+      logLine(`${item.symbol}: ${item.status.toUpperCase()} • score=${fmt(item.aggScore,2)} • src:${main.klineSource} • pattern:${pattern||'-'}`);
+      await sleep(40);
+    } // end coins loop
+
+    // final KPIs
+    const all = Array.from(storeBySymbol.values());
+    const longC = all.filter(x=>x.status==='long').length;
+    const shortC = all.filter(x=>x.status==='short').length;
+    const queueC = all.filter(x=>x.status==='queue').length;
+    DOM('#kpis').innerHTML = `<div class="box">LONG: ${longC}</div><div class="box">SHORT: ${shortC}</div><div class="box">ANTRIAN: ${queueC}</div><div class="box">Total: ${all.length}</div>`;
+
+    DOM('#status').innerText = 'Scan complete';
+    updateHiddenHistory();
+  }catch(err){
+    logLine('Fatal error scan: ' + (err.message||err));
+    DOM('#status').innerText = 'Error';
+  }
+}
+
+/* ---------------------
+   UI Rendering helpers
+   --------------------- */
+function pillClass(s){ if(s==='long') return 'pill long'; if(s==='short') return 'pill short'; if(s==='queue') return 'pill queue'; return 'pill neutral'; }
+function pillText(s){ if(s==='long') return 'LONG'; if(s==='short') return 'SHORT'; if(s==='queue') return 'ANTRIAN'; return 'NEUTRAL'; }
+
+function renderResultsAddCard(item){
+  const listDiv = DOM('#list');
+  const div = document.createElement('div'); div.className='coin';
+  const exchBadge = `<span class="exchange-badge">BIN</span>`;
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>${item.symbol}</strong>
+      <span style="display:flex;align-items:center"><span class="${pillClass(item.status)}">${pillText(item.status)}</span>${exchBadge}</span>
+    </div>
+    <div class="small">Price: ${fmt(item.last)} • Score: ${fmt(item.aggScore,2)}</div>
+    <div class="signal-desc">${(item.reasons||[]).slice(0,4).join(' • ')}</div>
+    <div class="small">SL(px): ${fmt(item.sl)} • TP1(px): ${fmt(item.tp1)} • TP2(px): ${fmt(item.tp2)}</div>
+    <div style="display:flex;gap:8px;margin-top:6px;">
+      <div class="link" data-s="${item.symbol}">Lihat chart →</div>
+      <div class="link" data-k="${item.symbol}">Keterangan</div>
+    </div>
+  `;
+  const kbox = document.createElement('div'); kbox.className='keterangan-inline'; kbox.style.display='none';
+  div.appendChild(kbox);
+
+  div.querySelector('[data-s]').onclick = (e)=>{ e.stopPropagation(); loadChartBySymbol(item.symbol); };
+  div.querySelector('[data-k]').onclick = (e)=>{ e.stopPropagation(); toggleKeteranganInline(item.symbol, kbox); };
+
+  listDiv.appendChild(div);
+}
+
+/* ---------------------
+   Keterangan / MM table builder
+   --------------------- */
+function buildKeteranganText(item){
+  const mm = item.meta.mmPerc;
+  const amt = item.meta.amountsIDR;
+  const cap = item.meta.capitalIDR || (+DOM('#capital').value || 1000000);
+  const idrPerUSDT = item.meta.idrPerUSDT || (+DOM('#idrPerUSDT').value || 15000);
+  const rrr1 = item.rrr.rrr1 ? item.rrr.rrr1.toFixed(2) : '-';
+  const rrr2 = item.rrr.rrr2 ? item.rrr.rrr2.toFixed(2) : '-';
+  const rrr3 = item.rrr.rrr3 ? item.rrr.rrr3.toFixed(2) : '-';
+  const mmTableHTML = `
+    <table class="mm-table">
+      <tr><th colspan="6">MM (Modal Rp ${fmt(cap,0)}) • TF ${mm.label.toUpperCase()}</th></tr>
+      <tr><th>Level</th><th>%</th><th>Nominal (Rp)</th><th>Harga (Px)</th><th>RRR</th><th>Keterangan</th></tr>
+      <tr><td>SL</td><td>${mm.sl}%</td><td>Rp ${fmt(item.meta.amountsIDR.slAmountIDR|| (cap*(mm.sl/100)),0)}</td><td>${fmt(item.sl)}</td><td>-</td><td>Kerugian maksimum per trade</td></tr>
+      <tr><td>TP1</td><td>${mm.tp1}%</td><td>Rp ${fmt(item.meta.amountsIDR.tp1AmountIDR|| (cap*(mm.tp1/100)),0)}</td><td>${fmt(item.tp1)}</td><td>1:${rrr1}</td><td>Ambil sebagian</td></tr>
+      <tr><td>TP2</td><td>${mm.tp2}%</td><td>Rp ${fmt(item.meta.amountsIDR.tp2AmountIDR|| (cap*(mm.tp2/100)),0)}</td><td>${fmt(item.tp2)}</td><td>1:${rrr2}</td><td>Target utama</td></tr>
+      <tr><td>TP3</td><td>${mm.tp3}%</td><td>Rp ${fmt(item.meta.amountsIDR.tp3AmountIDR|| (cap*(mm.tp3/100)),0)}</td><td>${fmt(item.tp3)}</td><td>1:${rrr3}</td><td>Runner / extension</td></tr>
+    </table>
+  `;
+  const priceInfo = `Entry: ${fmt(item.last)} • SL: ${fmt(item.sl)} • TP1: ${fmt(item.tp1)} • TP2: ${fmt(item.tp2)} • TP3: ${fmt(item.tp3)}
+Perkiraan pos size ≈ ${fmt(item.posSize,4)} USDT (asumsi Rp ${fmt(idrPerUSDT,0)}/USDT).`;
+  const tfScores = (item.meta.perTF ? Object.keys(item.meta.perTF).map(tf=>{
+    const p = item.meta.perTF[tf];
+    const scoreObj = (p && p.ind) ? scoreFromIndicators(p.ind) : null;
+    return scoreObj ? `${tf.toUpperCase()}: ${fmt(scoreObj.score,2)}` : `${tf.toUpperCase()}: n/a`;
+  }).join(' | ') : '');
+  const srText = `S/R terdekat → R: ${item.srNearest.above.map(fmt).join(', ')||'-'} | S: ${item.srNearest.below.map(fmt).join(', ')||'-'}`;
+  const reasons = (item.reasons||[]).slice(0,12).join('\\n');
+  const patternText = item.meta.pattern ? `Pattern terdeteksi: ${item.meta.pattern}\\n` : '';
+  const rrrText = `RRR → TP1: ${item.rrr.rrr1? item.rrr.rrr1.toFixed(2) : '-'} | TP2: ${item.rrr.rrr2? item.rrr.rrr2.toFixed(2): '-'} | TP3: ${item.rrr.rrr3? item.rrr.rrr3.toFixed(2): '-'}`;
+
+  const txtBlock = `Rekomendasi TF: ${ (mm.tp2/mm.sl) <= 1.5 ? 'Scalp/Intraday' : 'Intraday/Swing' }
+Analisa multi-TF: ${tfScores}
+${srText}
+
+${patternText}
+Alasan singkat:
+${reasons}
+
+${rrrText}
+
+${priceInfo}
+`.trim();
+
+  return { mmTableHTML, txtBlock };
+}
+
+function toggleKeteranganInline(symbol, container){
+  const item = storeBySymbol.get(symbol);
+  if(!item) return alert('Data belum tersedia, jalankan scan ulang.');
+  if(container.style.display === 'none' || container.innerHTML.trim()===''){
+    const {mmTableHTML, txtBlock} = buildKeteranganText(item);
+    container.innerHTML = `
+      <div class="keterangan-header">
+        <strong>Keterangan & MM — ${symbol}</strong>
+        <div>
+          <button class="copy-btn" id="copy-${symbol}">Copy</button>
+          <button class="copy-btn" id="save-${symbol}">Simpan History</button>
+        </div>
+      </div>
+      ${mmTableHTML}
+      <div class="hr"></div>
+      <div class="keterangan-pre">${txtBlock}</div>
+    `;
+    container.style.display = 'block';
+    document.getElementById(`copy-${symbol}`).onclick = async ()=>{
+      try{ await navigator.clipboard.writeText(container.innerText); alert('Keterangan disalin ke clipboard'); } catch(e){ alert('Gagal menyalin. Browser mungkin membatasi akses clipboard.'); }
+    };
+    document.getElementById(`save-${symbol}`).onclick = ()=>{
+      const entry = {
+        time: new Date().toISOString(),
+        symbol,
+        tf: item.displayTF,
+        slRp: Math.round((+item.meta.capitalIDR || +DOM('#capital').value || 1000000) * (item.meta.mmPerc.sl/100)),
+        tp1Rp: Math.round((+item.meta.capitalIDR || +DOM('#capital').value || 1000000) * (item.meta.mmPerc.tp1/100)),
+        tp2Rp: Math.round((+item.meta.capitalIDR || +DOM('#capital').value || 1000000) * (item.meta.mmPerc.tp2/100)),
+        tp3Rp: Math.round((+item.meta.capitalIDR || +DOM('#capital').value || 1000000) * (item.meta.mmPerc.tp3/100))
+      };
+      appendHistory(entry);
+      // also append pattern to scrib (hidden notes) for record
+      try{
+        const scrib = JSON.parse(localStorage.getItem(SCRIB_KEY) || '[]');
+        const note = { time: new Date().toISOString(), symbol, pattern: item.meta.pattern || null };
+        scrib.push(note);
+        localStorage.setItem(SCRIB_KEY, JSON.stringify(scrib));
+        DOM('#scrib').value = JSON.stringify(scrib, null, 2);
+      }catch(e){}
+      alert('Disimpan ke history (hidden)');
+    };
+  } else {
+    container.style.display = 'none';
+    container.innerHTML = '';
+  }
+}
+
+/* ---------------------
+   Chart load
+   --------------------- */
+function loadChartBySymbol(symbol){
+  const item = storeBySymbol.get(symbol);
+  if(!item) return alert('Chart data belum tersedia.');
+  const d = item.klines.map(k=>({time: Math.floor(k[0]/1000), open:+k[1], high:+k[2], low:+k[3], close:+k[4]}));
+  initChart();
+  series.setData(d);
+  if(DOM('#useEMA').checked){
+    if(!ema50Series) ema50Series = chart.addLineSeries({color:'yellow'});
+    if(!ema200Series) ema200Series = chart.addLineSeries({color:'orange'});
+    const closes = d.map(x=>x.close);
+    const ema50 = EMA(closes,50), ema200 = EMA(closes,200);
+    const ema50Data = d.map((c,i)=>({time:c.time, value: ema50[i]})).filter(x=>x.value!=null);
+    const ema200Data= d.map((c,i)=>({time:c.time, value: ema200[i]})).filter(x=>x.value!=null);
+    if(ema50Data.length) ema50Series.setData(ema50Data);
+    if(ema200Data.length) ema200Series.setData(ema200Data);
+  } else {
+    if(ema50Series){ chart.removeSeries(ema50Series); ema50Series=null; }
+    if(ema200Series){ chart.removeSeries(ema200Series); ema200Series=null; }
+  }
+
+  if(DOM('#useBB').checked){
+    if(!bbUpper) bbUpper = chart.addLineSeries({color:'cyan'});
+    if(!bbLower) bbLower = chart.addLineSeries({color:'cyan'});
+    const closes = d.map(x=>x.close);
+    const bb = BB(closes,20,2);
+    const bbUp = d.map((c,i)=>bb[i]?{time:c.time,value:bb[i].upper}:null).filter(Boolean);
+    const bbLow= d.map((c,i)=>bb[i]?{time:c.time,value:bb[i].lower}:null).filter(Boolean);
+    if(bbUp.length) bbUpper.setData(bbUp);
+    if(bbLow.length) bbLower.setData(bbLow);
+  } else {
+    if(bbUpper){ chart.removeSeries(bbUpper); bbUpper=null; }
+    if(bbLower){ chart.removeSeries(bbLower); bbLower=null; }
+  }
+
+  if(DOM('#useSR').checked) addSRPriceLines(item.srNearest.below||[], item.srNearest.above||[]);
+  else clearPriceLines();
+
+  DOM('#chartInfo').innerText = `${symbol} • TF ${item.displayTF} • SL ${fmt(item.sl)} | TP1 ${fmt(item.tp1)} | TP2 ${fmt(item.tp2)} • pos≈${fmt(item.posSize,4)} USDT`;
+  // Show pattern in keterangan preview (if any) and short reasons
+  DOM('#analysis').innerText = (item.reasons||[]).slice(0,8).join(' • ');
+}
+
+/* ---------------------
+   Hidden history reveal (3x click)
+   --------------------- */
+let triggerClicks = 0, triggerTimer = null;
+DOM('#historyTrigger').addEventListener('click', ()=>{
+  triggerClicks++;
+  if(triggerTimer) clearTimeout(triggerTimer);
+  triggerTimer = setTimeout(()=>{ triggerClicks=0; }, 800);
+  if(triggerClicks >= 3){
+    const hc = DOM('#historyContainer');
+    if(hc.style.display === 'block'){ hc.style.display='none'; alert('Hidden history hidden'); }
+    else { hc.style.display='block'; alert('Hidden history shown (dev mode)'); }
+    triggerClicks = 0;
+  }
+});
+
+/* ---------------------
+   Final init
+   --------------------- */
+logLine('Full final script ready. Tekan Start Scan untuk menjalankan analisa lengkap. History disimpan namun tersembunyi.');
+updateHiddenHistory();
+
+</script>
+</body>
+</html>
